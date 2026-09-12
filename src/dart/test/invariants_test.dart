@@ -39,7 +39,9 @@ void main() {
         final snapshot = session.apply(input);
         final ctx = 'seed ${seed.toRadixString(16)} step $step ${input.kind.wire} -> $snapshot';
         expect(DndSessionSnapshot.fromJson(snapshot.toJson()), snapshot, reason: ctx);
-        if (previous.state.isTerminal && input.kind != DndSessionInputKind.start) expect(snapshot, previous, reason: ctx);
+        if (previous.state.isTerminal && input.kind != DndSessionInputKind.start) {
+          expect(snapshot, previous, reason: ctx);
+        }
         switch (snapshot.state) {
           case DndSessionState.idle:
             expect(snapshot.dragId == null && snapshot.targetId == null && snapshot.operation == null, isTrue, reason: ctx);
