@@ -38,13 +38,29 @@ pub enum DndSessionInputKind {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct DndSessionInput {
     pub kind: DndSessionInputKind,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "crate::wire::non_null",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub envelope: Option<DndEnvelope>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "crate::wire::non_null",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub target_id: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "crate::wire::non_null",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub policy: Option<DndDropPolicy>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "crate::wire::non_null",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub preferred_operation: Option<DndOperation>,
 }
 
@@ -116,13 +132,29 @@ impl DndSessionInput {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct DndSessionSnapshot {
     pub state: DndSessionState,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "crate::wire::non_null",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub drag_id: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "crate::wire::non_null",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub target_id: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "crate::wire::non_null",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub operation: Option<DndOperation>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "crate::wire::non_null",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub error_code: Option<DndRejectCode>,
 }
 
@@ -188,7 +220,11 @@ impl Default for DndSessionSnapshot {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct DndSessionTrace {
     pub id: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "crate::wire::non_null",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub description: Option<String>,
     pub inputs: Vec<DndSessionInput>,
     pub expected: Vec<DndSessionSnapshot>,

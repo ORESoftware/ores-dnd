@@ -6,6 +6,14 @@ entry below is additive or tightens what was already invalid.
 ## Unreleased
 
 ### Contract
+- 160 generated boundary/adversarial probe instances
+  (`scripts/gen-scalar-probes.py`): every scalar's length and charset edges,
+  astral-plane code-point counting, int32 edges, array bounds at N and N+1,
+  explicit `null` for optional properties. Scalar verdicts are derived from
+  the authored schema itself; both authorities and all three runtimes agree.
+- Runtimes: an explicit JSON `null` for an optional property is refused
+  (Rust `wire::non_null` on every `Option` field; Dart `_rejectUnknown`) —
+  previously Rust and Dart treated it as absence, unlike the schema.
 - Bounded scalars in both authorities: `SafeId` (ids), `ProtocolId`,
   `MediaType` / `MediaTypePattern` (canonical lowercase, no parameters),
   `Traceparent` (W3C), `ErrorCode` (kebab-case); array bounds on operations,

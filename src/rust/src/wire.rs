@@ -25,6 +25,19 @@ pub const TRACE_STEPS_MAX: usize = 256;
 /// before parsing.
 pub const DECLARATION_JSON_MAX_BYTES: usize = 4 * 1024 * 1024;
 
+/// `serde` maps an explicit JSON `null` onto `Option::None`, which the contract
+/// never allows: no declared property is nullable, so `"formId": null` must be
+/// refused exactly like both schema authorities refuse it. Used with
+/// `#[serde(default, deserialize_with = "crate::wire::non_null")]` so absence
+/// still means `None`.
+pub fn non_null<'de, D, T>(deserializer: D) -> Result<Option<T>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: serde::Deserialize<'de>,
+{
+    T::deserialize(deserializer).map(Some)
+}
+
 fn err(label: &str, what: &str) -> DndError {
     DndError(format!("{label} {what}"))
 }

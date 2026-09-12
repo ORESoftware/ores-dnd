@@ -43,13 +43,29 @@ pub struct DndDropPolicy {
     pub target_id: String,
     pub allowed_operations: Vec<DndOperation>,
     pub accepted_kinds: Vec<DndItemKind>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "crate::wire::non_null",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub accepted_media_types: Option<Vec<String>>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "crate::wire::non_null",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub max_items: Option<i32>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "crate::wire::non_null",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub max_total_bytes: Option<i32>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "crate::wire::non_null",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub form_id: Option<String>,
 }
 

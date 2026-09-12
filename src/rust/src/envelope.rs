@@ -70,7 +70,11 @@ pub struct DndItem {
     pub kind: DndItemKind,
     pub media_type: String,
     pub data: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "crate::wire::non_null",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub name: Option<String>,
 }
 
@@ -82,9 +86,17 @@ pub struct DndEnvelope {
     pub source_runtime: String,
     pub allowed_operations: Vec<DndOperation>,
     pub items: Vec<DndItem>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "crate::wire::non_null",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub traceparent: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "crate::wire::non_null",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub form_id: Option<String>,
 }
 
@@ -93,11 +105,23 @@ pub struct DndEnvelope {
 pub struct DndDropResult {
     pub drag_id: String,
     pub accepted: bool,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "crate::wire::non_null",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub operation: Option<DndOperation>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "crate::wire::non_null",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub target_id: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "crate::wire::non_null",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub error_code: Option<String>,
 }
 
@@ -121,9 +145,17 @@ pub struct DndTelemetryEvent {
     pub drag_id: String,
     pub source_runtime: String,
     pub item_count: i32,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "crate::wire::non_null",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub operation: Option<DndOperation>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "crate::wire::non_null",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub target_id: Option<String>,
 }
 

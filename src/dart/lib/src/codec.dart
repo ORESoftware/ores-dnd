@@ -82,6 +82,15 @@ void _rejectUnknown(
       '$label contains unsupported properties: ${unknown.join(', ')}',
     );
   }
+  // No declared property is nullable: an explicit `null` is not absence and
+  // is refused exactly like both schema authorities refuse it.
+  final nulls = value.entries
+      .where((entry) => entry.value == null)
+      .map((entry) => entry.key)
+      .toList(growable: false);
+  if (nulls.isNotEmpty) {
+    throw FormatException('$label has null properties: ${nulls.join(', ')}');
+  }
 }
 
 final class DndItem {

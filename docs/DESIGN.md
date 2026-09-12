@@ -117,7 +117,9 @@ the first failure, so every runtime reports the same reject code:
 specification. They are validated as contract instances by tjsv **and**
 replayed by the Rust, TypeScript and Dart cores in their test suites. Add a
 trace first; a runtime that disagrees fails. `scripts/gen-traces.py` is the
-source of the hand-written corpus.
+source of the hand-written corpus, and `scripts/gen-scalar-probes.py` writes
+the `probe-*.json` boundary instances for every declaration (scalar verdicts
+come from the authored schema's own pattern and length bounds).
 
 The `fuzz-<seed>.json` traces are differential: `cargo run --example
 gen_fuzz_traces` drives the Rust core with a seeded xorshift64* generator

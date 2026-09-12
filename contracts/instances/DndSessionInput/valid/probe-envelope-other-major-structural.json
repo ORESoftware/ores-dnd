@@ -1,0 +1,1 @@
+{"kind": "start", "envelope": {"protocol": "ores.dnd/v3", "dragId": "drag-0001", "sourceRuntime": "typescript-webview", "allowedOperations": ["copy"], "items": [{"kind": "text", "mediaType": "text/plain", "data": "hello"}]}}

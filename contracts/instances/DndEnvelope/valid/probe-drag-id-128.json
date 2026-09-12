@@ -1,0 +1,1 @@
+{"protocol": "ores.dnd/v1", "dragId": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd", "sourceRuntime": "typescript-webview", "allowedOperations": ["copy"], "items": [{"kind": "text", "mediaType": "text/plain", "data": "hello"}]}

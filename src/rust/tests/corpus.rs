@@ -79,3 +79,97 @@ fn oversized_documents_are_refused_before_parsing() {
         .to_string();
     assert!(!err.starts_with("declaration JSON too large:"), "{err}");
 }
+
+/// No declared property is nullable. `serde` would map an explicit `null` onto
+/// `Option::None` (absence); the wire layer refuses it instead, so a runtime
+/// never accepts a document both schema authorities reject.
+#[test]
+fn explicit_null_is_not_absence() {
+    let envelope = r#"{"protocol":"ores.dnd/v1","dragId":"d","sourceRuntime":"r","allowedOperations":["copy"],"items":[{"kind":"text","mediaType":"text/plain","data":""}]}"#;
+    let policy = r#"{"targetId":"z","allowedOperations":["copy"],"acceptedKinds":["text"]}"#;
+    let cases: &[(&str, &str, &str)] = &[
+        (
+            "DndItem",
+            r#"{"kind":"text","mediaType":"text/plain","data":"","name":null}"#,
+            "name",
+        ),
+        (
+            "DndEnvelope",
+            &envelope.replace(r#""items""#, r#""formId":null,"items""#),
+            "formId",
+        ),
+        (
+            "DndEnvelope",
+            &envelope.replace(r#""items""#, r#""traceparent":null,"items""#),
+            "traceparent",
+        ),
+        (
+            "DndDropPolicy",
+            &policy.replace("}", r#","maxItems":null}"#),
+            "maxItems",
+        ),
+        (
+            "DndDropPolicy",
+            &policy.replace("}", r#","acceptedMediaTypes":null}"#),
+            "acceptedMediaTypes",
+        ),
+        (
+            "DndDropPolicy",
+            &policy.replace("}", r#","formId":null}"#),
+            "formId",
+        ),
+        (
+            "DndDropResult",
+            r#"{"dragId":"d","accepted":false,"errorCode":null}"#,
+            "errorCode",
+        ),
+        (
+            "DndDropResult",
+            r#"{"dragId":"d","accepted":true,"operation":null}"#,
+            "operation",
+        ),
+        (
+            "DndTelemetryEvent",
+            r#"{"phase":"drop","dragId":"d","sourceRuntime":"r","itemCount":1,"targetId":null}"#,
+            "targetId",
+        ),
+        (
+            "DndSessionInput",
+            r#"{"kind":"cancel","envelope":null}"#,
+            "envelope",
+        ),
+        (
+            "DndSessionInput",
+            r#"{"kind":"cancel","policy":null}"#,
+            "policy",
+        ),
+        (
+            "DndSessionInput",
+            r#"{"kind":"cancel","preferredOperation":null}"#,
+            "preferredOperation",
+        ),
+        (
+            "DndSessionSnapshot",
+            r#"{"state":"idle","errorCode":null}"#,
+            "errorCode",
+        ),
+        (
+            "DndSessionTrace",
+            r#"{"id":"t","description":null,"inputs":[{"kind":"cancel"}],"expected":[{"state":"idle"}]}"#,
+            "description",
+        ),
+    ];
+    for (declaration, json, field) in cases {
+        assert!(
+            decode_declaration(declaration, json).is_err(),
+            "{declaration}.{field}: explicit null must be refused"
+        );
+        let absent = decode_declaration(
+            declaration,
+            &json
+                .replace(&format!(r#","{field}":null"#), "")
+                .replace(&format!(r#""{field}":null,"#), ""),
+        );
+        assert!(absent.is_ok(), "{declaration} without {field}: {absent:?}");
+    }
+}
