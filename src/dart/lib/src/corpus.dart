@@ -39,6 +39,7 @@ Map<String, Object?> _object(Object? value, String label) {
 /// validation. Throws [FormatException] on rejection.
 Object? decodeDeclaration(String declaration, String json) {
   final name = declaration.contains('.') ? declaration.substring(declaration.lastIndexOf('.') + 1) : declaration;
+  Wire.checkDocumentBytes(json);
   final Object? value = jsonDecode(json);
   return switch (name) {
     'DndOperation' => DndOperationWire.parse(value),

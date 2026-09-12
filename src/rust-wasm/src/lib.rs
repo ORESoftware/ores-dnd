@@ -21,14 +21,52 @@ fn js_error(error: impl ToString) -> JsValue {
 pub mod api {
     use super::*;
 
+    /// Every string crossing the ABI is bounded before it is parsed.
+    pub const MAX_ABI_INPUT_BYTES: usize = ores_dnd_core::wire::DECLARATION_JSON_MAX_BYTES;
+
+    fn bounded(input: &str) -> Result<&str, String> {
+        if input.len() > MAX_ABI_INPUT_BYTES {
+            Err(format!(
+                "input too large: {} > {} bytes",
+                input.len(),
+                MAX_ABI_INPUT_BYTES
+            ))
+        } else {
+            Ok(input)
+        }
+    }
+
+    /// Decode + re-encode an envelope in canonical form (structural and
+    /// semantic validation included).
+    pub fn normalize_envelope_json(input: &str) -> Result<String, String> {
+        let options = ValidationOptions::default();
+        let envelope = decode_envelope_json(bounded(input)?, options).map_err(|e| e.to_string())?;
+        encode_envelope_json(&envelope, options).map_err(|e| e.to_string())
+    }
+
+    /// Structural + semantic validation of an envelope without re-encoding.
+    pub fn validate_envelope_json(input: &str) -> Result<(), String> {
+        decode_envelope_json(bounded(input)?, ValidationOptions::default())
+            .map(|_| ())
+            .map_err(|e| e.to_string())
+    }
+
+    /// Structural + semantic decode of any contract declaration by name.
+    /// `decode_declaration` applies the same byte bound itself; the check here
+    /// keeps the ABI error message uniform.
+    pub fn validate_declaration_json(declaration: &str, input: &str) -> Result<(), String> {
+        decode_declaration(declaration, bounded(input)?).map_err(|e| e.to_string())
+    }
+
     pub fn evaluate_policy_json(
         envelope_json: &str,
         policy_json: &str,
         preferred: Option<&str>,
     ) -> Result<String, String> {
-        let envelope = decode_envelope_json(envelope_json, ValidationOptions::default())
+        let envelope = decode_envelope_json(bounded(envelope_json)?, ValidationOptions::default())
             .map_err(|e| e.to_string())?;
-        let policy: DndDropPolicy = serde_json::from_str(policy_json).map_err(|e| e.to_string())?;
+        let policy: DndDropPolicy =
+            serde_json::from_str(bounded(policy_json)?).map_err(|e| e.to_string())?;
         policy
             .validate()
             .map_err(|code| format!("invalid policy: {}", code.wire()))?;
@@ -52,9 +90,17 @@ pub mod api {
         preferred: Option<&str>,
     ) -> Result<Option<String>, String> {
         let source: Vec<DndOperation> =
-            serde_json::from_str(source_json).map_err(|e| e.to_string())?;
+            serde_json::from_str(bounded(source_json)?).map_err(|e| e.to_string())?;
         let target: Vec<DndOperation> =
-            serde_json::from_str(target_json).map_err(|e| e.to_string())?;
+            serde_json::from_str(bounded(target_json)?).map_err(|e| e.to_string())?;
+        if source.len() > ores_dnd_core::wire::OPERATIONS_MAX
+            || target.len() > ores_dnd_core::wire::OPERATIONS_MAX
+        {
+            return Err(format!(
+                "operations: at most {} entries",
+                ores_dnd_core::wire::OPERATIONS_MAX
+            ));
+        }
         let preferred = match preferred {
             Some(value) => Some(
                 DndOperation::parse(value)
@@ -66,7 +112,9 @@ pub mod api {
     }
 
     pub fn replay_trace_json(trace_json: &str) -> Result<Option<String>, String> {
-        let trace: DndSessionTrace = serde_json::from_str(trace_json).map_err(|e| e.to_string())?;
+        let trace: DndSessionTrace =
+            serde_json::from_str(bounded(trace_json)?).map_err(|e| e.to_string())?;
+        trace.structural().map_err(|e| e.to_string())?;
         Ok(DndSession::replay(&trace).err().map(|d| d.to_string()))
     }
 
@@ -79,7 +127,7 @@ pub mod api {
     impl JsonSession {
         pub fn apply(&mut self, input_json: &str) -> Result<String, String> {
             let input: DndSessionInput =
-                serde_json::from_str(input_json).map_err(|e| e.to_string())?;
+                serde_json::from_str(bounded(input_json)?).map_err(|e| e.to_string())?;
             serde_json::to_string(self.inner.apply(&input)).map_err(|e| e.to_string())
         }
         pub fn snapshot(&self) -> Result<String, String> {
@@ -113,23 +161,19 @@ pub fn mime_type() -> String {
 
 #[wasm_bindgen]
 pub fn normalize_envelope_json(input: &str) -> Result<String, JsValue> {
-    let options = ValidationOptions::default();
-    let envelope = decode_envelope_json(input, options).map_err(js_error)?;
-    encode_envelope_json(&envelope, options).map_err(js_error)
+    api::normalize_envelope_json(input).map_err(js_error)
 }
 
 #[wasm_bindgen]
 pub fn validate_envelope_json(input: &str) -> Result<(), JsValue> {
-    decode_envelope_json(input, ValidationOptions::default())
-        .map(|_| ())
-        .map_err(js_error)
+    api::validate_envelope_json(input).map_err(js_error)
 }
 
 /// Structural + semantic decode of any contract declaration by name; the
 /// verdict used for tjsv runtime evidence from a WASM host.
 #[wasm_bindgen]
 pub fn validate_declaration_json(declaration: &str, input: &str) -> Result<(), JsValue> {
-    decode_declaration(declaration, input).map_err(js_error)
+    api::validate_declaration_json(declaration, input).map_err(js_error)
 }
 
 #[wasm_bindgen]
@@ -252,5 +296,66 @@ mod tests {
         let trace =
             include_str!("../../../contracts/instances/DndSessionTrace/valid/basic-drop.json");
         assert_eq!(api::replay_trace_json(trace).unwrap(), None);
+    }
+
+    #[test]
+    fn envelope_round_trip_is_exposed() {
+        let normalized = api::normalize_envelope_json(VALID).unwrap();
+        assert!(normalized.contains("\"protocol\":\"ores.dnd/v1\""));
+        assert!(api::validate_envelope_json(&normalized).is_ok());
+        assert!(api::validate_envelope_json("{\"protocol\":\"ores.dnd/v1\"}").is_err());
+        assert!(api::validate_declaration_json("DndEnvelope", VALID).is_ok());
+        assert!(api::validate_declaration_json("NoSuchDecl", VALID).is_err());
+    }
+
+    /// Every ABI entry point refuses an over-sized document before parsing it,
+    /// with one uniform message, so a host cannot make the core allocate for
+    /// a payload the contract could never accept.
+    #[test]
+    fn abi_inputs_are_bounded_before_parsing() {
+        let huge = format!("[{}]", "\"x\",".repeat(api::MAX_ABI_INPUT_BYTES / 4));
+        assert!(huge.len() > api::MAX_ABI_INPUT_BYTES);
+        let expect_bounded = |r: Result<(), String>| {
+            let msg = r.unwrap_err();
+            assert!(msg.starts_with("input too large:"), "{msg}");
+        };
+        expect_bounded(api::normalize_envelope_json(&huge).map(|_| ()));
+        expect_bounded(api::validate_envelope_json(&huge));
+        expect_bounded(api::validate_declaration_json("DndEnvelope", &huge));
+        expect_bounded(api::evaluate_policy_json(&huge, "{}", None).map(|_| ()));
+        expect_bounded(api::evaluate_policy_json(VALID, &huge, None).map(|_| ()));
+        expect_bounded(api::negotiate_operation_json(&huge, "[]", None).map(|_| ()));
+        expect_bounded(api::negotiate_operation_json("[]", &huge, None).map(|_| ()));
+        expect_bounded(api::replay_trace_json(&huge).map(|_| ()));
+        let mut session = api::JsonSession::default();
+        expect_bounded(session.apply(&huge).map(|_| ()));
+        assert!(session.snapshot().unwrap().contains("\"state\":\"idle\""));
+        // a document one byte under the bound is parsed (and rejected on content)
+        let just_under = format!("{}{}", " ".repeat(api::MAX_ABI_INPUT_BYTES - 2), "{}");
+        assert_eq!(just_under.len(), api::MAX_ABI_INPUT_BYTES);
+        let msg = api::validate_envelope_json(&just_under).unwrap_err();
+        assert!(!msg.starts_with("input too large:"), "{msg}");
+    }
+
+    #[test]
+    fn negotiation_refuses_oversized_operation_lists() {
+        let four = r#"["copy","move","link","copy"]"#;
+        let msg = api::negotiate_operation_json(four, r#"["copy"]"#, None).unwrap_err();
+        assert!(msg.contains("at most 3"), "{msg}");
+        assert!(api::negotiate_operation_json(r#"["copy"]"#, four, None).is_err());
+        assert!(api::negotiate_operation_json(r#"["teleport"]"#, r#"["copy"]"#, None).is_err());
+    }
+
+    /// A structurally invalid trace (over the step bound) is refused by the
+    /// ABI even though every step would replay fine.
+    #[test]
+    fn replay_refuses_structurally_invalid_traces() {
+        let start = format!("{{\"kind\":\"start\",\"envelope\":{VALID}}}");
+        let inputs = vec![start.as_str(); 257].join(",");
+        let expected = vec![r#"{"state":"dragging","dragId":"drag-0001"}"#; 257].join(",");
+        let trace =
+            format!("{{\"id\":\"too-long\",\"inputs\":[{inputs}],\"expected\":[{expected}]}}");
+        let msg = api::replay_trace_json(&trace).unwrap_err();
+        assert!(msg.contains("256"), "{msg}");
     }
 }

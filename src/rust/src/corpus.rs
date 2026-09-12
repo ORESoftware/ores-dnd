@@ -54,6 +54,13 @@ fn scalar(json: &str, label: &str, ok: impl Fn(&str) -> bool) -> Result<(), DndE
 /// for the named declaration. `DndEnvelope` additionally runs semantic
 /// validation so that a decoded envelope is always usable.
 pub fn decode_declaration(declaration: &str, json: &str) -> Result<(), DndError> {
+    if json.len() > wire::DECLARATION_JSON_MAX_BYTES {
+        return Err(DndError(format!(
+            "declaration JSON too large: {} > {} bytes",
+            json.len(),
+            wire::DECLARATION_JSON_MAX_BYTES
+        )));
+    }
     match declaration {
         "DndOperation" => structural::<DndOperation>(json),
         "DndItemKind" => structural::<DndItemKind>(json),

@@ -15,6 +15,32 @@ export const POLICY_MAX_ITEMS_MAX = 64;
 export const TRACE_ID_MAX = 128;
 export const TRACE_DESCRIPTION_MAX = 512;
 export const TRACE_STEPS_MAX = 256;
+/**
+ * Upper bound on any raw JSON document decoded by declaration name (corpus
+ * evidence, WASM ABI, `decodeDeclaration`): a 256-step trace of 64-item
+ * envelopes fits comfortably; anything larger is refused before parsing.
+ * Measured in UTF-8 bytes, like the Rust core.
+ */
+export const DECLARATION_JSON_MAX_BYTES = 4 * 1024 * 1024;
+
+const utf8 = new TextEncoder();
+
+/**
+ * UTF-8 byte length without materialising the encoding when the answer is
+ * obvious from the UTF-16 length (every code unit is 1–3 bytes).
+ */
+export function utf8ByteLength(value: string): number {
+  return utf8.encode(value).byteLength;
+}
+
+/** Throws when `json` exceeds `DECLARATION_JSON_MAX_BYTES` (the Rust message, verbatim). */
+export function checkDocumentBytes(json: string): void {
+  if (json.length <= DECLARATION_JSON_MAX_BYTES / 3) return;
+  const bytes = json.length > DECLARATION_JSON_MAX_BYTES ? json.length : utf8ByteLength(json);
+  if (bytes > DECLARATION_JSON_MAX_BYTES) {
+    throw new Error(`declaration JSON too large: ${bytes} > ${DECLARATION_JSON_MAX_BYTES} bytes`);
+  }
+}
 
 const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const PROTOCOL_ID = /^ores\.dnd\/v[1-9][0-9]{0,2}$/;

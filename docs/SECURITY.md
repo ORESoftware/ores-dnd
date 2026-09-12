@@ -12,7 +12,7 @@ by the tjsv conformance gate, and the session traces every core replays.
 
 | # | Threat | Where it enters | Control |
 | --- | --- | --- | --- |
-| T1 | Oversized payload (memory/CPU exhaustion) | any `decode` | byte limit checked **before** parsing (`maxPayloadBytes`, default 1 MiB); `items ≤ 64`; `data ≤ 1 048 576` code points; the MASH endpoint refuses bodies over `RouterOptions::body_limit_bytes` (default 2 MiB) with 413 before parsing |
+| T1 | Oversized payload (memory/CPU exhaustion) | any `decode` | byte limit checked **before** parsing (`maxPayloadBytes`, default 1 MiB); `items ≤ 64`; `data ≤ 1 048 576` code points; the MASH endpoint refuses bodies over `RouterOptions::body_limit_bytes` (default 2 MiB) with 413 before parsing; every other JSON document a runtime decodes — `decodeDeclaration` in Rust/TS/Dart and **every string crossing the WASM ABI** (`api::bounded`) — is refused above `DECLARATION_JSON_MAX_BYTES` (4 MiB, UTF-8) before `serde`/`JSON.parse`/`jsonDecode` sees it |
 | T2 | Injection through identifiers that reach DOM attributes, logs, telemetry, URLs | `dragId`, `targetId`, `sourceRuntime`, `formId` | `SafeId`: `^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$` in both authorities and all decoders |
 | T3 | Media-type confusion (parameters, case tricks, `*/*`) | `DndItem.mediaType`, `acceptedMediaTypes` | canonical lowercase `type/subtype`, no parameters; wildcards only as `type/*`; browser formats that are not media types become `application/octet-stream` |
 | T4 | Unknown/extra properties smuggling data or behaviour | every object | `unevaluatedProperties: false`; decoders reject unknown keys; closed enums |

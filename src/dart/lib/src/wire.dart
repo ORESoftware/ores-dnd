@@ -18,6 +18,22 @@ abstract final class Wire {
   static const int traceDescriptionMax = 512;
   static const int traceStepsMax = 256;
 
+  /// Upper bound on any raw JSON document decoded by declaration name (corpus
+  /// evidence, WASM ABI, `decodeDeclaration`), in UTF-8 bytes like the Rust
+  /// core: a 256-step trace of 64-item envelopes fits comfortably; anything
+  /// larger is refused before parsing.
+  static const int declarationJsonMaxBytes = 4 * 1024 * 1024;
+
+  /// Throws [FormatException] when [json] exceeds [declarationJsonMaxBytes]
+  /// (the Rust message, verbatim).
+  static void checkDocumentBytes(String json) {
+    if (json.length <= declarationJsonMaxBytes ~/ 3) return;
+    final bytes = json.length > declarationJsonMaxBytes ? json.length : utf8.encode(json).length;
+    if (bytes > declarationJsonMaxBytes) {
+      throw FormatException('declaration JSON too large: $bytes > $declarationJsonMaxBytes bytes');
+    }
+  }
+
   static final RegExp _safeId = RegExp(r'^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$');
   static final RegExp _protocolId = RegExp(r'^ores\.dnd/v[1-9][0-9]{0,2}$');
   static final RegExp _mediaType = RegExp(r'^[a-z0-9][a-z0-9!#$&^_.+-]{0,126}/[a-z0-9][a-z0-9!#$&^_.+-]{0,126}$');

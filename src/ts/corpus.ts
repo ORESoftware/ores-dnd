@@ -4,8 +4,8 @@ import { validateEnvelope, type DndDropResult, type DndItem, type DndTelemetryEv
 import { REJECT_CODES, validatePolicy } from "./policy.js";
 import type { DndSessionInput, DndSessionSnapshot, DndSessionTrace } from "./session.js";
 import {
-  TRACE_DESCRIPTION_MAX, TRACE_STEPS_MAX, checkLength, codePoints, isErrorCode, isMediaType, isMediaTypePattern, isProtocolId, isSafeId,
-  isTraceId, isTraceparent, optionalSafeId, requireSafeId,
+  TRACE_DESCRIPTION_MAX, TRACE_STEPS_MAX, checkDocumentBytes, checkLength, codePoints, isErrorCode, isMediaType, isMediaTypePattern,
+  isProtocolId, isSafeId, isTraceId, isTraceparent, optionalSafeId, requireSafeId,
 } from "./wire.js";
 
 export const DECLARATIONS = [
@@ -173,6 +173,7 @@ export function decodeSessionTrace(value: unknown): DndSessionTrace {
  * Throws on rejection.
  */
 export function decodeDeclaration(declaration: string, json: string): unknown {
+  checkDocumentBytes(json);
   const value: unknown = JSON.parse(json);
   const name = declaration.includes(".") ? declaration.slice(declaration.lastIndexOf(".") + 1) : declaration;
   if (name in ENUMS) return enumValue(name, value);

@@ -16,6 +16,12 @@ entry below is additive or tightens what was already invalid.
   the first release).
 
 ### Runtimes
+- Every JSON document crossing the WASM ABI (`evaluate_policy_json`,
+  `negotiate_operation_json`, `replay_trace_json`, `validate_*`,
+  `WasmDndSession.apply`) and every `decodeDeclaration` call (Rust, TypeScript,
+  Dart) is refused above `DECLARATION_JSON_MAX_BYTES` (4 MiB, UTF-8) before it
+  is parsed; `negotiate_operation_json` also enforces the 3-operation bound and
+  `replay_trace_json` the trace's structural rules.
 - Rust: `ores-dnd-core` modularised (`envelope`, `policy`, `session`, `ports`,
   `bindings`, `corpus`, `wire`); new `ores-dnd-mash`, `ores-dnd-leptos`,
   `ores-dnd-dioxus`; `ores-dnd-wasm` session ABI.

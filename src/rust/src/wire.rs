@@ -19,6 +19,11 @@ pub const POLICY_MAX_ITEMS_MAX: i32 = 64;
 pub const TRACE_ID_MAX: usize = 128;
 pub const TRACE_DESCRIPTION_MAX: usize = 512;
 pub const TRACE_STEPS_MAX: usize = 256;
+/// Upper bound on any raw JSON document a runtime decodes by declaration name
+/// (corpus evidence, WASM ABI, Dart/TypeScript `decodeDeclaration`): a trace of
+/// 256 steps with 64 items each fits comfortably; anything larger is refused
+/// before parsing.
+pub const DECLARATION_JSON_MAX_BYTES: usize = 4 * 1024 * 1024;
 
 fn err(label: &str, what: &str) -> DndError {
     DndError(format!("{label} {what}"))

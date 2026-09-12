@@ -29,6 +29,29 @@ void main() {
     }
   });
 
+  test('oversized documents are refused before parsing, for every declaration', () {
+    const bound = Wire.declarationJsonMaxBytes;
+    final huge = '"${'a' * bound}"';
+    for (final declaration in declarations) {
+      expect(
+        () => decodeDeclaration(declaration, huge),
+        throwsA(isA<FormatException>().having((e) => e.message, 'message', startsWith('declaration JSON too large: '))),
+        reason: declaration,
+      );
+    }
+    // multi-byte characters are measured in UTF-8 bytes, like the Rust core
+    final twoBytesEach = '"${'é' * (bound ~/ 2)}"';
+    expect(twoBytesEach.length, lessThan(bound));
+    expect(() => decodeDeclaration('SafeId', twoBytesEach), throwsFormatException);
+    // exactly at the bound the document is parsed (and judged on content)
+    final atBound = '${' ' * (bound - 2)}{}';
+    expect(atBound.length, bound);
+    expect(
+      () => decodeDeclaration('DndEnvelope', atBound),
+      throwsA(isA<FormatException>().having((e) => e.message, 'message', isNot(contains('too large')))),
+    );
+  });
+
   test('qualified declaration names are accepted', () {
     expect(decodeDeclaration('OresDnd.DndOperation', '"copy"'), DndOperation.copy);
     expect(() => decodeDeclaration('OresDnd.Nope', '{}'), throwsFormatException);

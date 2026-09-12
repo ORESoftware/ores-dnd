@@ -54,3 +54,28 @@ fn every_declaration_has_corpus_coverage() {
         );
     }
 }
+
+/// The declaration decoder refuses an over-sized document before parsing it,
+/// for every declaration, with the same message — the bound every language's
+/// `decodeDeclaration` mirrors.
+#[test]
+fn oversized_documents_are_refused_before_parsing() {
+    let bound = ores_dnd_core::wire::DECLARATION_JSON_MAX_BYTES;
+    let huge = format!("\"{}\"", "a".repeat(bound));
+    for declaration in DECLARATIONS {
+        let err = decode_declaration(declaration, &huge)
+            .expect_err(declaration)
+            .to_string();
+        assert!(
+            err.starts_with("declaration JSON too large:"),
+            "{declaration}: {err}"
+        );
+    }
+    // exactly at the bound the document is parsed (and judged on content)
+    let at_bound = format!("{}{}", " ".repeat(bound - 2), "{}");
+    assert_eq!(at_bound.len(), bound);
+    let err = decode_declaration("DndEnvelope", &at_bound)
+        .unwrap_err()
+        .to_string();
+    assert!(!err.starts_with("declaration JSON too large:"), "{err}");
+}
