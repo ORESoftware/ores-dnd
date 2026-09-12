@@ -14,7 +14,7 @@ cargo_version="$(awk '/^\[workspace\.package\]$/ { in_package=1; next } /^\[/ { 
 ts_version="$(node -p 'JSON.parse(require("fs").readFileSync("src/ts/package.json", "utf8")).version')"
 dart_version="$(awk '$1 == "version:" { print $2; exit }' src/dart/pubspec.yaml)"
 flutter_version="$(awk '$1 == "version:" { print $2; exit }' src/flutter/pubspec.yaml)"
-wit_version="$(sed -n '1s/^package oresoftware:ores-dnd@\([^;]*\);$/\1/p' wit/ores-dnd.wit)"
+wit_version="$(awk 'NR == 1 { sub(/^package oresoftware:ores-dnd@/, ""); sub(/;$/, ""); print }' wit/ores-dnd.wit)"
 
 [[ -n "$zpkg_version" ]] || fail "cannot resolve .zpkg.toml version"
 for pair in \

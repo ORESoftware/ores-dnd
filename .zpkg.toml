@@ -1,5 +1,5 @@
 [package]
-org = "oresoftware"
+org = "ores-dnd"
 name = "ores-dnd"
 version = "0.1.0"
 description = "Cross-runtime drag-and-drop contracts and adapters"
@@ -8,7 +8,7 @@ keywords = ["drag-drop", "wasm", "typescript", "rust", "flutter", "dart"]
 
 [package.repository]
 vcs = "git"
-url = "https://github.com/ORESoftware/ores-dnd"
+url = "https://github.com/ores-dnd/ores-dnd"
 
 [publish]
 include_readme = true
