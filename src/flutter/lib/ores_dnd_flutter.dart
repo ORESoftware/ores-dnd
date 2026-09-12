@@ -157,13 +157,17 @@ class OresDragTarget extends StatelessWidget {
             final wasAccepting = _controller.snapshot.isOverAcceptingTarget && _controller.snapshot.targetId == policy.targetId;
             final next = _controller.apply(DndSessionInput.enter(policy));
             final accepting = next.isOverAcceptingTarget && next.targetId == policy.targetId;
-            if (accepting && !wasAccepting) _controller.emit(DndLifecyclePhase.dragEnter, operation: next.operation, targetId: policy.targetId);
+            if (accepting && !wasAccepting) {
+              _controller.emit(DndLifecyclePhase.dragEnter, operation: next.operation, targetId: policy.targetId);
+            }
             return accepting;
           },
           onLeave: (_) {
             final wasAccepting = _controller.snapshot.isOverAcceptingTarget && _controller.snapshot.targetId == policy.targetId;
             _controller.apply(DndSessionInput.leave(policy.targetId));
-            if (wasAccepting) _controller.emit(DndLifecyclePhase.dragLeave, targetId: policy.targetId);
+            if (wasAccepting) {
+              _controller.emit(DndLifecyclePhase.dragLeave, targetId: policy.targetId);
+            }
           },
           onAcceptWithDetails: (details) async {
             final envelope = _decode(details.data);
