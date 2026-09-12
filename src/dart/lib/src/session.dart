@@ -336,10 +336,10 @@ final class DndSession {
     }
     if (input.targetId != null && !Wire.isSafeId(input.targetId)) {
       return current; // structurally invalid input: ignored
+    }
     switch (input.kind) {
       case DndSessionInputKind.enter:
         final policy = input.policy;
-    }
         final envelope = _envelope;
         if (policy == null || envelope == null || !policy.isValid) {
           return current;
