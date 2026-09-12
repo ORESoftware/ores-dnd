@@ -18,9 +18,9 @@ enum DndRejectCode {
   final String wire;
 
   static DndRejectCode parse(Object? value) => DndRejectCode.values.firstWhere(
-        (candidate) => candidate.wire == value,
-        orElse: () => throw FormatException('unsupported reject code: $value'),
-      );
+    (candidate) => candidate.wire == value,
+    orElse: () => throw FormatException('unsupported reject code: $value'),
+  );
 }
 
 const int _int32Max = 2147483647;
@@ -59,11 +59,15 @@ final class DndDropPolicy {
   final String? formId;
 
   factory DndDropPolicy.fromJson(Map<String, Object?> json) {
-    _rejectUnknown(
-      json,
-      const {'targetId', 'allowedOperations', 'acceptedKinds', 'acceptedMediaTypes', 'maxItems', 'maxTotalBytes', 'formId'},
-      'drop policy',
-    );
+    _rejectUnknown(json, const {
+      'targetId',
+      'allowedOperations',
+      'acceptedKinds',
+      'acceptedMediaTypes',
+      'maxItems',
+      'maxTotalBytes',
+      'formId',
+    }, 'drop policy');
     final rawOps = json['allowedOperations'];
     if (rawOps is! List) {
       throw const FormatException('allowedOperations must be an array');
@@ -76,10 +80,18 @@ final class DndDropPolicy {
     Wire.checkLength(rawKinds.length, 1, Wire.kindsMax, 'acceptedKinds');
     final rawMedia = json['acceptedMediaTypes'];
     if (rawMedia != null) {
-      if (rawMedia is! List || rawMedia.any((v) => !Wire.isMediaTypePattern(v))) {
-        throw const FormatException('acceptedMediaTypes must be canonical media types or type/* wildcards');
+      if (rawMedia is! List ||
+          rawMedia.any((v) => !Wire.isMediaTypePattern(v))) {
+        throw const FormatException(
+          'acceptedMediaTypes must be canonical media types or type/* wildcards',
+        );
       }
-      Wire.checkLength(rawMedia.length, 1, Wire.mediaPatternsMax, 'acceptedMediaTypes');
+      Wire.checkLength(
+        rawMedia.length,
+        1,
+        Wire.mediaPatternsMax,
+        'acceptedMediaTypes',
+      );
     }
     final maxItems = _optionalPositiveInt(json['maxItems'], 'maxItems');
     if (maxItems != null && maxItems > Wire.policyMaxItemsMax) {
@@ -89,22 +101,31 @@ final class DndDropPolicy {
       targetId: Wire.requireSafeId(json['targetId'], 'targetId'),
       allowedOperations: List.unmodifiable(rawOps.map(DndOperationWire.parse)),
       acceptedKinds: List.unmodifiable(rawKinds.map(DndItemKindWire.parse)),
-      acceptedMediaTypes: rawMedia == null ? null : List.unmodifiable((rawMedia as List).cast<String>()),
+      acceptedMediaTypes: rawMedia == null
+          ? null
+          : List.unmodifiable((rawMedia as List).cast<String>()),
       maxItems: maxItems,
-      maxTotalBytes: _optionalPositiveInt(json['maxTotalBytes'], 'maxTotalBytes'),
+      maxTotalBytes: _optionalPositiveInt(
+        json['maxTotalBytes'],
+        'maxTotalBytes',
+      ),
       formId: Wire.optionalSafeId(json['formId'], 'formId'),
     );
   }
 
   Map<String, Object?> toJson() => {
-        'targetId': targetId,
-        'allowedOperations': allowedOperations.map((op) => op.wire).toList(growable: false),
-        'acceptedKinds': acceptedKinds.map((kind) => kind.wire).toList(growable: false),
-        if (acceptedMediaTypes != null) 'acceptedMediaTypes': acceptedMediaTypes,
-        if (maxItems != null) 'maxItems': maxItems,
-        if (maxTotalBytes != null) 'maxTotalBytes': maxTotalBytes,
-        if (formId != null) 'formId': formId,
-      };
+    'targetId': targetId,
+    'allowedOperations': allowedOperations
+        .map((op) => op.wire)
+        .toList(growable: false),
+    'acceptedKinds': acceptedKinds
+        .map((kind) => kind.wire)
+        .toList(growable: false),
+    if (acceptedMediaTypes != null) 'acceptedMediaTypes': acceptedMediaTypes,
+    if (maxItems != null) 'maxItems': maxItems,
+    if (maxTotalBytes != null) 'maxTotalBytes': maxTotalBytes,
+    if (formId != null) 'formId': formId,
+  };
 
   /// Structural sanity beyond what decoding checks: the contract bounds.
   bool get isValid {
@@ -124,7 +145,8 @@ bool mediaTypeMatches(String pattern, String mediaType) {
   final p = pattern.trim().toLowerCase();
   if (p.endsWith('/*')) {
     final slash = media.indexOf('/');
-    return slash > 0 && media.substring(0, slash) == p.substring(0, p.length - 2);
+    return slash > 0 &&
+        media.substring(0, slash) == p.substring(0, p.length - 2);
   }
   return media == p;
 }
@@ -145,8 +167,16 @@ final class PolicyRejected extends PolicyVerdict {
 }
 
 /// Evaluate `policy` against `envelope`: operation → kind → media type → count → bytes → form.
-PolicyVerdict evaluatePolicy(DndEnvelope envelope, DndDropPolicy policy, {DndOperation? preferred}) {
-  final operation = negotiateOperation(envelope.allowedOperations, policy.allowedOperations, preferred: preferred);
+PolicyVerdict evaluatePolicy(
+  DndEnvelope envelope,
+  DndDropPolicy policy, {
+  DndOperation? preferred,
+}) {
+  final operation = negotiateOperation(
+    envelope.allowedOperations,
+    policy.allowedOperations,
+    preferred: preferred,
+  );
   if (operation == null) {
     return const PolicyRejected(DndRejectCode.noCommonOperation);
   }
@@ -154,16 +184,24 @@ PolicyVerdict evaluatePolicy(DndEnvelope envelope, DndDropPolicy policy, {DndOpe
     return const PolicyRejected(DndRejectCode.itemKindNotAccepted);
   }
   final patterns = policy.acceptedMediaTypes;
-  if (patterns != null && !envelope.items.every((item) => patterns.any((pattern) => mediaTypeMatches(pattern, item.mediaType)))) {
+  if (patterns != null &&
+      !envelope.items.every(
+        (item) => patterns.any(
+          (pattern) => mediaTypeMatches(pattern, item.mediaType),
+        ),
+      )) {
     return const PolicyRejected(DndRejectCode.mediaTypeNotAccepted);
   }
   if (policy.maxItems != null && envelope.items.length > policy.maxItems!) {
     return const PolicyRejected(DndRejectCode.tooManyItems);
   }
-  if (policy.maxTotalBytes != null && envelope.totalDataBytes > policy.maxTotalBytes!) {
+  if (policy.maxTotalBytes != null &&
+      envelope.totalDataBytes > policy.maxTotalBytes!) {
     return const PolicyRejected(DndRejectCode.payloadTooLarge);
   }
-  if (policy.formId != null && envelope.formId != null && policy.formId != envelope.formId) {
+  if (policy.formId != null &&
+      envelope.formId != null &&
+      policy.formId != envelope.formId) {
     return const PolicyRejected(DndRejectCode.formMismatch);
   }
   return PolicyAccepted(operation);
